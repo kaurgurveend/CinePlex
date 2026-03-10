@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CinePlex — Add-On Makanan</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    .addon-section-title {
+      font-family: 'Bebas Neue', cursive;
+      font-size: 1rem;
+      letter-spacing: 3px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin: 28px 0 12px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .addon-section-title::after {
+      content: ''; flex: 1; height: 1px; background: var(--border);
+    }
+    .skip-note {
+      font-size: 0.72rem; color: var(--text-muted);
+      margin-top: 8px; font-style: italic;
+    }
+    .addon-card .addon-check { color: #000; font-size: 0.75rem; }
+    .promo-banner {
+      background: linear-gradient(135deg, rgba(201,168,76,0.08), rgba(201,168,76,0.03));
+      border: 1px solid rgba(201,168,76,0.25);
+      border-radius: 10px;
+      padding: 14px 20px;
+      display: flex; align-items: center; gap: 14px;
+      margin-top: 28px;
+    }
+    .promo-banner .promo-icon { font-size: 1.8rem; }
+    .promo-banner .promo-text { flex: 1; }
+    .promo-title {
+      font-weight: 600; font-size: 0.85rem; color: var(--gold); margin-bottom: 2px;
+    }
+    .promo-sub { font-size: 0.72rem; color: var(--text-muted); }
+  </style>
+</head>
+<body>
+  <div id="navbar-mount"></div>
+
+  <div class="page-hero">
+    <h1>Lengkapi <em>Pengalaman</em></h1>
+    <p>Tambahkan makanan & minuman favoritmu — bisa dilewati</p>
+  </div>
+
+  <div class="container" style="padding-bottom:100px;">
+
+    <div class="promo-banner">
+      <div class="promo-icon"><img src="https://images.unsplash.com/photo-1585647347483-22b66260dfff?w=80&h=80&fit=crop&auto=format" alt="combo" style="width:44px;height:44px;border-radius:8px;object-fit:cover;display:block"/></div>
+      <div class="promo-text">
+        <div class="promo-title">Hemat 15% untuk Combo!</div>
+        <div class="promo-sub">Beli Combo Pasangan atau Combo Keluarga & hemat dibanding beli satuan</div>
+      </div>
+      <span style="background:var(--gold);color:#000;padding:4px 12px;border-radius:20px;font-size:0.65rem;font-weight:700;letter-spacing:1px;">PROMO</span>
+    </div>
+
+    <div class="addon-section-title">🍿 Paket Combo</div>
+    <div class="addon-grid" id="combo-grid"></div>
+
+    <div class="addon-section-title">🥤 Minuman</div>
+    <div class="addon-grid" id="drink-grid"></div>
+
+    <div class="addon-section-title">🍔 Makanan</div>
+    <div class="addon-grid" id="food-grid"></div>
+
+    <p class="skip-note">* Add-on bersifat opsional. Kamu bisa lanjut tanpa memilih.</p>
+  </div>
+
+  <div class="bottom-bar">
+    <div class="order-summary">
+      <div class="summary-item">
+        Kursi
+        <strong id="seat-info">—</strong>
+      </div>
+      <div class="summary-item">
+        Add-On
+        <strong id="addon-count">Belum ada</strong>
+      </div>
+      <div class="summary-item">
+        Total
+        <strong class="summary-total" id="total-price">Rp 0</strong>
+      </div>
+    </div>
+    <div style="display:flex; gap:10px;">
+      <a href="seats.html" class="btn btn-outline">← Kembali</a>
+      <button class="btn btn-gold" id="next-btn" onclick="goNext()">Lanjut Bayar →</button>
+    </div>
+  </div>
+
+  <script src="js/app.js"></script>
+  <script>
+    Cinema.load();
+    document.getElementById('navbar-mount').innerHTML = buildNav(3);
+
+    const state = Cinema.state;
+    let addonQty = {};
+
+    // Init from saved state
+    if (state.addons) {
+      Object.entries(state.addons).forEach(([id, a]) => {
+        addonQty[id] = a.qty;
+      });
+    }
+
+    // Seat info
+    if (state.seats) {
+      document.getElementById('seat-info').textContent = state.seats.map(s => s.id).join(', ') || '—';
+    }
+
+    const COMBO_IDS = ['combo1', 'combo2'];
+    const DRINK_IDS = ['cola_m', 'cola_l', 'mineral'];
+    const FOOD_IDS  = ['popcorn_reg', 'popcorn_lg', 'nachos', 'hotdog', 'choco'];
+
+    function renderGrid(containerId, ids) {
+      const container = document.getElementById(containerId);
+      const items = ADDONS.filter(a => ids.includes(a.id));
+      container.innerHTML = items.map(addon => {
+        const qty = addonQty[addon.id] || 0;
+        return `
+          <div class="addon-card ${qty > 0 ? 'selected' : ''}" id="card-${addon.id}">
+            <div class="addon-check">✓</div>
+            <img src="${addon.img}" alt="${addon.name}" style="width:100%;height:120px;object-fit:cover;display:block;border-radius:8px 8px 0 0;margin-bottom:10px;" loading="lazy"/>
+            <div class="addon-name">${addon.name}</div>
+            <div class="addon-desc">${addon.desc}</div>
+            <div class="addon-price">${Cinema.formatRp(addon.price)}</div>
+            <div class="addon-qty">
+              <button class="qty-btn" onclick="changeQty('${addon.id}', ${addon.price}, -1)">−</button>
+              <span class="qty-num" id="qty-${addon.id}">${qty}</span>
+              <button class="qty-btn" onclick="changeQty('${addon.id}', ${addon.price}, 1)">+</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function changeQty(id, price, delta) {
+      const current = addonQty[id] || 0;
+      const next = Math.max(0, current + delta);
+      addonQty[id] = next;
+
+      document.getElementById('qty-' + id).textContent = next;
+      const card = document.getElementById('card-' + id);
+      if (next > 0) card.classList.add('selected');
+      else card.classList.remove('selected');
+
+      updateSummary();
+    }
+
+    function updateSummary() {
+      let total = 0;
+      let addonCount = 0;
+
+      // seat prices
+      if (state.seats && state.film) {
+        state.seats.forEach(s => {
+          total += s.type === 'vip' ? state.film.priceVip : state.film.priceRegular;
+        });
+      }
+
+      // addon prices
+      Object.entries(addonQty).forEach(([id, qty]) => {
+        if (qty > 0) {
+          const a = ADDONS.find(a => a.id === id);
+          if (a) { total += a.price * qty; addonCount += qty; }
+        }
+      });
+
+      document.getElementById('total-price').textContent = Cinema.formatRp(total);
+      document.getElementById('addon-count').textContent = addonCount > 0 ? addonCount + ' item' : 'Belum ada';
+    }
+
+    function goNext() {
+      // save addons
+      const saved = {};
+      Object.entries(addonQty).forEach(([id, qty]) => {
+        if (qty > 0) {
+          const a = ADDONS.find(a => a.id === id);
+          if (a) saved[id] = { ...a, qty };
+        }
+      });
+      Cinema.setAddons(saved);
+      window.location.href = 'payment.html';
+    }
+
+    renderGrid('combo-grid', COMBO_IDS);
+    renderGrid('drink-grid', DRINK_IDS);
+    renderGrid('food-grid', FOOD_IDS);
+    updateSummary();
+  </script>
+</body>
+</html>

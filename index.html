@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CinePlex — Pilih Film</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    .hero-bg {
+      position: fixed; inset: 0;
+      background: radial-gradient(ellipse at 60% 0%, rgba(201,168,76,0.06) 0%, transparent 60%),
+                  radial-gradient(ellipse at 0% 80%, rgba(46,196,182,0.04) 0%, transparent 50%);
+      pointer-events: none; z-index: 0;
+    }
+    .page-content { position: relative; z-index: 1; }
+    .search-bar {
+      display: flex; align-items: center; gap: 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 16px;
+      max-width: 320px;
+    }
+    .search-bar input {
+      background: none; border: none; outline: none;
+      color: var(--text-primary); font-family: 'DM Sans', sans-serif;
+      font-size: 0.85rem; flex: 1;
+    }
+    .search-bar input::placeholder { color: var(--text-muted); }
+    .now-line {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-top: 32px;
+    }
+    .section-label {
+      font-size: 0.65rem; font-weight: 700;
+      letter-spacing: 3px; text-transform: uppercase;
+      color: var(--text-muted);
+    }
+    .section-label span { color: var(--gold); }
+    .film-count {
+      font-size: 0.75rem; color: var(--text-muted);
+    }
+    .showtime-selector {
+      background: var(--bg-elevated);
+      border-top: 1px solid var(--border);
+      padding: 12px 14px;
+    }
+    .showtime-selector .label {
+      font-size: 0.6rem; letter-spacing: 1.5px; text-transform: uppercase;
+      color: var(--text-muted); margin-bottom: 8px; font-weight: 600;
+    }
+    .date-tabs {
+      display: flex; gap: 6px; margin-bottom: 8px;
+    }
+    .date-tab {
+      padding: 3px 10px; border-radius: 4px;
+      border: 1px solid var(--border);
+      font-size: 0.62rem; color: var(--text-muted);
+      cursor: pointer; transition: all 0.2s;
+      background: none; font-family: 'DM Sans', sans-serif;
+    }
+    .date-tab:hover { border-color: var(--border-hover); color: var(--text-primary); }
+    .date-tab.active { background: rgba(201,168,76,0.1); color: var(--gold); border-color: var(--gold); }
+    .film-card-selected-overlay {
+      position: absolute; inset: 0;
+      background: rgba(201,168,76,0.03);
+      border-radius: 12px;
+      pointer-events: none;
+    }
+    .film-synopsis {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+      padding: 0 14px 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="hero-bg"></div>
+  <div class="page-content">
+    <div id="navbar-mount"></div>
+
+    <div class="page-hero">
+      <h1>Pilih <em>Filmmu</em></h1>
+      <p>Sedang tayang — pilih film & jadwal favoritmu</p>
+
+      <div style="display:flex; align-items:center; gap:16px; margin-top:20px; flex-wrap:wrap;">
+        <div class="search-bar">
+          <span style="color:var(--text-muted); font-size:1rem;">🔍</span>
+          <input type="text" id="search-input" placeholder="Cari judul film..." />
+        </div>
+        <div class="filter-tabs" id="genre-filter">
+          <button class="filter-tab active" data-genre="all">Semua</button>
+          <button class="filter-tab" data-genre="Sci-Fi">Sci-Fi</button>
+          <button class="filter-tab" data-genre="Action">Action</button>
+          <button class="filter-tab" data-genre="Drama">Drama</button>
+          <button class="filter-tab" data-genre="Animation">Animasi</button>
+          <button class="filter-tab" data-genre="Fantasy">Fantasy</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="container" style="padding-bottom:100px;">
+      <div class="now-line">
+        <span class="section-label"><span>●</span> Sedang Tayang</span>
+        <span class="film-count" id="film-count">6 Film</span>
+      </div>
+      <div class="film-grid" id="film-grid"></div>
+    </div>
+
+    <!-- Bottom Bar -->
+    <div class="bottom-bar" id="bottom-bar" style="display:none;">
+      <div class="order-summary">
+        <div class="summary-item">
+          Film Dipilih
+          <strong id="selected-title">—</strong>
+        </div>
+        <div class="summary-item">
+          Jadwal
+          <strong id="selected-time">—</strong>
+        </div>
+        <div class="summary-item">
+          Harga Mulai
+          <strong id="selected-price">—</strong>
+        </div>
+      </div>
+      <a href="seats.html" class="btn btn-gold" id="next-btn">
+        Pilih Kursi →
+      </a>
+    </div>
+  </div>
+
+  <script src="js/app.js"></script>
+  <script>
+    Cinema.load();
+
+    // Build navbar
+    document.getElementById('navbar-mount').innerHTML = buildNav(1);
+
+    let selectedFilm = null;
+    let selectedShowtime = null;
+    let selectedDate = null;
+    let activeGenre = 'all';
+    let searchQuery = '';
+
+    function renderFilms() {
+      const grid = document.getElementById('film-grid');
+      let filtered = FILMS;
+      if (activeGenre !== 'all') filtered = filtered.filter(f => f.genre === activeGenre);
+      if (searchQuery) filtered = filtered.filter(f => f.title.toLowerCase().includes(searchQuery.toLowerCase()));
+
+      document.getElementById('film-count').textContent = filtered.length + ' Film';
+
+      grid.innerHTML = filtered.map((film, i) => {
+        const isSelected = selectedFilm && selectedFilm.id === film.id;
+        return `
+        <div class="film-card ${isSelected ? 'selected' : ''}" data-id="${film.id}" style="animation-delay:${i*0.07}s">
+          <img class="film-poster" src="${film.poster}" alt="${film.title}" loading="lazy" onerror="this.style.minHeight='260px'"/>
+          <div class="film-badge ${film.badgeType}">${film.badge}</div>
+          <div class="film-info">
+            <div class="film-title">${film.title}</div>
+            <div class="film-meta">
+              <span class="film-genre">${film.genre}</span>
+              <span class="dot">·</span>
+              <span>${film.duration}</span>
+              <span class="dot">·</span>
+              <span>${film.rating}</span>
+              <div class="film-rating" style="margin-left:auto">⭐ ${film.imdb}</div>
+            </div>
+          </div>
+          <div class="film-synopsis">${film.desc}</div>
+          <div class="showtime-selector">
+            <div class="label">Pilih Tanggal</div>
+            <div class="date-tabs">
+              ${film.dates.map((d, di) => `
+                <button class="date-tab ${isSelected && selectedDate === d ? 'active' : ''}" 
+                  onclick="selectDate(event, ${film.id}, '${d}')">${d}</button>
+              `).join('')}
+            </div>
+            <div class="label">Jam Tayang</div>
+            <div class="showtime-section">
+              ${film.showtimes.map(t => `
+                <div class="showtime-pill ${isSelected && selectedShowtime === t ? 'selected' : ''}" 
+                  onclick="selectShowtime(event, ${film.id}, '${t}')">${t}</div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+        `;
+      }).join('');
+
+      // click handlers
+      document.querySelectorAll('.film-card').forEach(card => {
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('.showtime-selector')) return;
+          const id = parseInt(card.dataset.id);
+          const film = FILMS.find(f => f.id === id);
+          selectFilm(film);
+        });
+      });
+    }
+
+    function selectFilm(film) {
+      selectedFilm = film;
+      if (!selectedDate) selectedDate = film.dates[0];
+      if (!selectedShowtime) selectedShowtime = film.showtimes[0];
+      updateBottomBar();
+      renderFilms();
+    }
+
+    function selectDate(e, filmId, date) {
+      e.stopPropagation();
+      const film = FILMS.find(f => f.id === filmId);
+      selectedFilm = film;
+      selectedDate = date;
+      if (!selectedShowtime) selectedShowtime = film.showtimes[0];
+      updateBottomBar();
+      renderFilms();
+    }
+
+    function selectShowtime(e, filmId, time) {
+      e.stopPropagation();
+      const film = FILMS.find(f => f.id === filmId);
+      selectedFilm = film;
+      selectedShowtime = time;
+      if (!selectedDate) selectedDate = film.dates[0];
+      updateBottomBar();
+      renderFilms();
+    }
+
+    function updateBottomBar() {
+      const bar = document.getElementById('bottom-bar');
+      if (selectedFilm && selectedShowtime && selectedDate) {
+        bar.style.display = 'flex';
+        document.getElementById('selected-title').textContent = selectedFilm.title;
+        document.getElementById('selected-time').textContent = selectedDate + ', ' + selectedShowtime;
+        document.getElementById('selected-price').textContent = Cinema.formatRp(selectedFilm.priceRegular);
+        Cinema.setFilm(selectedFilm, selectedShowtime, selectedDate);
+      }
+    }
+
+    // Genre filter
+    document.querySelectorAll('.filter-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        activeGenre = tab.dataset.genre;
+        renderFilms();
+      });
+    });
+
+    // Search
+    document.getElementById('search-input').addEventListener('input', e => {
+      searchQuery = e.target.value;
+      renderFilms();
+    });
+
+    renderFilms();
+
+    // Restore state
+    if (Cinema.state.film) {
+      selectedFilm = Cinema.state.film;
+      selectedShowtime = Cinema.state.showtime;
+      selectedDate = Cinema.state.date;
+      updateBottomBar();
+      renderFilms();
+    }
+  </script>
+</body>
+</html>

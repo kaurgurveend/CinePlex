@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CinePlex — Booking Berhasil!</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    .confetti-container {
+      position: fixed; inset: 0;
+      pointer-events: none; overflow: hidden; z-index: 0;
+    }
+    .confetti-piece {
+      position: absolute;
+      width: 8px; height: 8px;
+      top: -10px;
+      animation: confetti-fall linear forwards;
+    }
+    @keyframes confetti-fall {
+      to { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+    }
+    .success-wrap { position: relative; z-index: 1; }
+    .ticket {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      max-width: 480px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    .ticket-top {
+      background: linear-gradient(135deg, #1a1510, #0f0f0f);
+      padding: 28px;
+      text-align: center;
+      border-bottom: 1px dashed rgba(201,168,76,0.3);
+      position: relative;
+    }
+    .ticket-top::before, .ticket-top::after {
+      content: '';
+      position: absolute; bottom: -14px;
+      width: 28px; height: 28px;
+      background: var(--bg-deep);
+      border-radius: 50%;
+    }
+    .ticket-top::before { left: -14px; }
+    .ticket-top::after { right: -14px; }
+    .ticket-film-emoji { font-size: 3.5rem; display: block; margin-bottom: 10px; }
+    .ticket-film-name {
+      font-family: 'Bebas Neue', cursive;
+      font-size: 1.8rem; letter-spacing: 3px;
+      color: var(--text-primary);
+      margin-bottom: 4px;
+    }
+    .ticket-subtitle { font-size: 0.75rem; color: var(--text-muted); letter-spacing: 1px; }
+    .ticket-body { padding: 28px; }
+    .ticket-grid {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 16px; margin-bottom: 20px;
+    }
+    .ticket-field { }
+    .ticket-label {
+      font-size: 0.58rem; letter-spacing: 2px; text-transform: uppercase;
+      color: var(--text-muted); margin-bottom: 3px; font-weight: 600;
+    }
+    .ticket-value {
+      font-size: 0.9rem; font-weight: 600; color: var(--text-primary);
+    }
+    .ticket-value.gold { color: var(--gold); font-family: 'Bebas Neue', cursive; letter-spacing: 1px; font-size: 1rem; }
+    .ticket-barcode {
+      background: var(--bg-deep);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      text-align: center;
+      margin-top: 16px;
+    }
+    .barcode-bars {
+      display: flex; gap: 2px; justify-content: center; align-items: flex-end;
+      height: 40px; margin-bottom: 8px;
+    }
+    .bar {
+      background: var(--gold);
+      width: 2px;
+      border-radius: 1px;
+    }
+    .barcode-num {
+      font-family: 'Bebas Neue', cursive; font-size: 0.9rem;
+      letter-spacing: 4px; color: var(--text-muted);
+    }
+    .ticket-addons {
+      margin-top: 16px; padding-top: 16px;
+      border-top: 1px dashed rgba(201,168,76,0.2);
+    }
+    .ticket-addons-title {
+      font-size: 0.62rem; letter-spacing: 2px; text-transform: uppercase;
+      color: var(--text-muted); margin-bottom: 8px; font-weight: 600;
+    }
+    .addon-chips {
+      display: flex; flex-wrap: wrap; gap: 6px;
+    }
+    .addon-chip {
+      background: rgba(201,168,76,0.08); border: 1px solid rgba(201,168,76,0.2);
+      color: var(--text-muted); padding: 3px 10px; border-radius: 20px;
+      font-size: 0.68rem;
+    }
+
+    .action-buttons {
+      display: flex; gap: 12px; justify-content: center;
+      margin-top: 28px; flex-wrap: wrap;
+    }
+
+    .glow-ring {
+      position: absolute; inset: 0;
+      background: radial-gradient(circle at 50% 0%, rgba(201,168,76,0.12) 0%, transparent 60%);
+      pointer-events: none;
+    }
+
+    /* success animation */
+    @keyframes pop {
+      0% { transform: scale(0); opacity: 0; }
+      70% { transform: scale(1.2); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .check-anim {
+      animation: pop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+      animation-delay: 0.3s;
+      opacity: 0;
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(30px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .ticket { animation: slideUp 0.6s ease both; animation-delay: 0.5s; opacity: 0; }
+    .action-buttons { animation: slideUp 0.5s ease both; animation-delay: 0.9s; opacity: 0; }
+  </style>
+</head>
+<body>
+  <div class="confetti-container" id="confetti"></div>
+  <div id="navbar-mount"></div>
+
+  <div class="success-wrap">
+    <div class="success-wrap container" style="padding-bottom:60px;">
+      <div class="glow-ring"></div>
+
+      <div style="text-align:center; margin-bottom:28px; margin-top:20px;">
+        <span class="success-icon check-anim">🎉</span>
+        <h2 style="font-family:'Bebas Neue',cursive; font-size:2.5rem; letter-spacing:3px; color:var(--gold);">BOOKING BERHASIL!</h2>
+        <p style="color:var(--text-muted); font-size:0.85rem; margin-top:4px;">Tiketmu sudah siap! Tunjukkan kode ini di pintu masuk</p>
+      </div>
+
+      <div class="ticket" id="ticket">
+        <div class="ticket-top">
+          <img id="t-poster" src="" alt="poster" style="width:80px;height:114px;object-fit:cover;border-radius:10px;margin-bottom:10px;box-shadow:0 6px 24px rgba(0,0,0,.6)"/>
+          <div class="ticket-film-name" id="t-film">—</div>
+          <div class="ticket-subtitle">CINEPLEX — STUDIO 3 DOLBY</div>
+        </div>
+        <div class="ticket-body">
+          <div class="ticket-grid">
+            <div class="ticket-field">
+              <div class="ticket-label">Tanggal</div>
+              <div class="ticket-value" id="t-date">—</div>
+            </div>
+            <div class="ticket-field">
+              <div class="ticket-label">Jam Tayang</div>
+              <div class="ticket-value" id="t-time">—</div>
+            </div>
+            <div class="ticket-field">
+              <div class="ticket-label">Kursi</div>
+              <div class="ticket-value gold" id="t-seats">—</div>
+            </div>
+            <div class="ticket-field">
+              <div class="ticket-label">Total Bayar</div>
+              <div class="ticket-value gold" id="t-total">—</div>
+            </div>
+          </div>
+
+          <div id="t-addons-section" style="display:none;" class="ticket-addons">
+            <div class="ticket-addons-title">Add-On Makanan</div>
+            <div class="addon-chips" id="t-addons"></div>
+          </div>
+
+          <div class="ticket-barcode">
+            <div class="barcode-bars" id="barcode-bars"></div>
+            <div class="barcode-num" id="ticket-code">CPX000000</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="action-buttons">
+        <button class="btn btn-gold" onclick="window.print()">🖨️ Cetak Tiket</button>
+        <a href="index.html" class="btn btn-outline" onclick="sessionStorage.clear()">← Pesan Lagi</a>
+      </div>
+
+    </div>
+  </div>
+
+  <script src="js/app.js"></script>
+  <script>
+    Cinema.load();
+    document.getElementById('navbar-mount').innerHTML = buildNav(5);
+
+    const state = Cinema.state;
+    const film = state.film;
+
+    if (film) {
+      document.getElementById('t-poster').src = film.poster;
+      document.getElementById('t-film').textContent = film.title;
+      document.getElementById('t-date').textContent = state.date || '—';
+      document.getElementById('t-time').textContent = state.showtime || '—';
+      document.getElementById('t-seats').textContent = (state.seats || []).map(s => s.id).join(', ') || '—';
+
+      const total = Cinema.getTotal() + 5000;
+      document.getElementById('t-total').textContent = Cinema.formatRp(total);
+    }
+
+    // Addons
+    const addons = Object.values(state.addons || {});
+    if (addons.length > 0) {
+      document.getElementById('t-addons-section').style.display = 'block';
+      document.getElementById('t-addons').innerHTML = addons.map(a =>
+        `<span class="addon-chip">${a.name} ×${a.qty}</span>`
+      ).join('');
+    }
+
+    // Ticket code
+    const code = Cinema.generateCode();
+    document.getElementById('ticket-code').textContent = code;
+
+    // Barcode
+    const bars = document.getElementById('barcode-bars');
+    for (let i = 0; i < 48; i++) {
+      const bar = document.createElement('div');
+      bar.className = 'bar';
+      bar.style.height = (12 + Math.random() * 28) + 'px';
+      bar.style.opacity = Math.random() > 0.3 ? '1' : '0.3';
+      bars.appendChild(bar);
+    }
+
+    // Confetti
+    const colors = ['#C9A84C','#E8C96A','#2EC4B6','#ffffff','#E63946'];
+    const container = document.getElementById('confetti');
+    for (let i = 0; i < 60; i++) {
+      const piece = document.createElement('div');
+      piece.className = 'confetti-piece';
+      piece.style.left = Math.random() * 100 + 'vw';
+      piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+      piece.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+      piece.style.animationDuration = (2 + Math.random() * 3) + 's';
+      piece.style.animationDelay = (Math.random() * 2) + 's';
+      piece.style.transform = 'rotate(' + (Math.random() * 360) + 'deg)';
+      container.appendChild(piece);
+    }
+  </script>
+</body>
+</html>

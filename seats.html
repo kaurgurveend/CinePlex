@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CinePlex — Pilih Kursi</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    .cinema-hall {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 36px 24px 28px;
+      margin-top: 28px;
+    }
+    .hall-info {
+      display: flex; gap: 16px; align-items: center;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 20px;
+      margin-bottom: 28px;
+      flex-wrap: wrap; gap: 20px;
+    }
+    .hall-detail {
+      font-size: 0.72rem; color: var(--text-muted);
+    }
+    .hall-detail strong {
+      display: block; color: var(--text-primary);
+      font-size: 0.9rem; font-weight: 600;
+      margin-top: 2px;
+    }
+    .hall-divider {
+      width: 1px; height: 32px; background: var(--border);
+    }
+    .price-guide {
+      display: flex; gap: 16px; margin-top: 20px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 10px; padding: 14px 20px;
+      flex-wrap: wrap;
+    }
+    .price-item {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 0.75rem;
+    }
+    .price-dot {
+      width: 12px; height: 10px;
+      border-radius: 3px 3px 2px 2px;
+    }
+    .selected-seats-list {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px;
+    }
+    .seat-tag {
+      background: rgba(201,168,76,0.15);
+      border: 1px solid var(--gold-dim);
+      color: var(--gold);
+      padding: 3px 10px;
+      border-radius: 4px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.8px;
+    }
+    .seat-tag.vip {
+      background: rgba(230,57,70,0.1);
+      border-color: var(--red-dim);
+      color: var(--red);
+    }
+  </style>
+</head>
+<body>
+  <div id="navbar-mount"></div>
+
+  <div class="page-hero">
+    <h1>Pilih <em>Kursimu</em></h1>
+    <p id="film-subtitle">— Pilih minimal 1 kursi</p>
+  </div>
+
+  <div class="container" style="padding-bottom:100px;">
+    <div class="hall-info" id="hall-info">
+      <div class="hall-detail">Film <strong id="info-film">—</strong></div>
+      <div class="hall-divider"></div>
+      <div class="hall-detail">Tanggal <strong id="info-date">—</strong></div>
+      <div class="hall-divider"></div>
+      <div class="hall-detail">Jam <strong id="info-time">—</strong></div>
+      <div class="hall-divider"></div>
+      <div class="hall-detail">Studio <strong>Studio 3 — Dolby</strong></div>
+    </div>
+
+    <div class="cinema-hall">
+      <div class="seat-layout">
+        <div class="screen-wrap">
+          <div class="screen"></div>
+          <div class="screen-label">Layar — Studio 3</div>
+        </div>
+        <div id="seat-map"></div>
+        <div class="seat-legend">
+          <div class="legend-item">
+            <div class="legend-box" style="background:var(--bg-elevated); border-color:var(--border)"></div>
+            Tersedia
+          </div>
+          <div class="legend-item">
+            <div class="legend-box" style="background:var(--gold); border-color:var(--gold)"></div>
+            Dipilih
+          </div>
+          <div class="legend-item">
+            <div class="legend-box" style="background:#1e1e1e; border-color:#2a2a2a; opacity:0.5"></div>
+            Terisi
+          </div>
+          <div class="legend-item">
+            <div class="legend-box" style="background:rgba(230,57,70,0.1); border-color:rgba(230,57,70,0.4)"></div>
+            VIP
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="price-guide">
+      <div class="price-item">
+        <div class="price-dot" style="background:var(--bg-elevated); border:1.5px solid var(--border)"></div>
+        <span>Regular — <span id="price-reg" style="color:var(--gold)">Rp 55.000</span></span>
+      </div>
+      <div class="price-item">
+        <div class="price-dot" style="background:rgba(230,57,70,0.2); border:1.5px solid rgba(230,57,70,0.5)"></div>
+        <span>VIP — <span id="price-vip" style="color:var(--red)">Rp 85.000</span></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom-bar">
+    <div class="order-summary">
+      <div class="summary-item">
+        Kursi Dipilih
+        <div class="selected-seats-list" id="seat-list" style="margin-top:4px">
+          <span style="color:var(--text-muted); font-size:0.8rem">Belum ada</span>
+        </div>
+      </div>
+      <div class="summary-item" style="margin-left:16px">
+        Subtotal
+        <strong class="summary-total" id="seat-total">Rp 0</strong>
+      </div>
+    </div>
+    <div style="display:flex; gap:10px; align-items:center;">
+      <a href="index.html" class="btn btn-outline">← Kembali</a>
+      <button class="btn btn-gold" id="next-btn" onclick="goNext()" disabled>Tambah Makanan →</button>
+    </div>
+  </div>
+
+  <script src="js/app.js"></script>
+  <script>
+    Cinema.load();
+    document.getElementById('navbar-mount').innerHTML = buildNav(2);
+
+    const state = Cinema.state;
+    const film = state.film;
+
+    if (film) {
+      document.getElementById('film-subtitle').innerHTML = `<img src="${film.poster}" style="width:22px;height:30px;object-fit:cover;border-radius:3px;vertical-align:middle;margin-right:6px;"/>${film.title} — ${state.date}, ${state.showtime}`;
+      document.getElementById('info-film').textContent = film.title;
+      document.getElementById('info-date').textContent = state.date;
+      document.getElementById('info-time').textContent = state.showtime;
+      document.getElementById('price-reg').textContent = Cinema.formatRp(film.priceRegular);
+      document.getElementById('price-vip').textContent = Cinema.formatRp(film.priceVip);
+    }
+
+    // ─── SEAT DATA ───
+    const ROWS = ['A','B','C','D','E','F','G','H'];
+    const COLS = 10;
+    const VIP_ROWS = ['E','F','G'];
+
+    // Pre-taken seats (random)
+    const TAKEN = new Set(['A3','A7','B2','B5','B8','C4','C9','D1','D6','E3','E7','F4','F8','G2','G5','H3','H6','H9']);
+
+    let selectedSeats = new Set();
+
+    function buildSeatMap() {
+      const map = document.getElementById('seat-map');
+      map.innerHTML = ROWS.map(row => {
+        const isVip = VIP_ROWS.includes(row);
+        const seats = [];
+        for (let c = 1; c <= COLS; c++) {
+          const id = row + c;
+          const isTaken = TAKEN.has(id);
+          const isSelected = selectedSeats.has(id);
+          // gap in middle
+          if (c === 6) seats.push('<div class="seat-gap"></div>');
+          seats.push(`
+            <div class="seat ${isVip ? 'vip' : ''} ${isTaken ? 'taken' : ''} ${isSelected ? 'selected' : ''}"
+              data-id="${id}" data-type="${isVip ? 'vip' : 'regular'}"
+              onclick="toggleSeat('${id}','${isVip ? 'vip' : 'regular'}','${isTaken}')">
+              ${isSelected ? '✓' : ''}
+            </div>
+          `);
+        }
+        return `
+          <div class="seat-row">
+            <div class="row-label">${row}</div>
+            ${seats.join('')}
+            <div class="row-label">${row}</div>
+          </div>
+          ${isVip && row === 'E' ? '<div style="height:8px"></div>' : ''}
+        `;
+      }).join('');
+    }
+
+    function toggleSeat(id, type, taken) {
+      if (taken === 'true') return;
+      if (selectedSeats.has(id)) {
+        selectedSeats.delete(id);
+      } else {
+        selectedSeats.add(id);
+      }
+      buildSeatMap();
+      updateSummary();
+    }
+
+    function updateSummary() {
+      const film = Cinema.state.film;
+      let total = 0;
+      const tags = [];
+
+      selectedSeats.forEach(id => {
+        const row = id[0];
+        const isVip = VIP_ROWS.includes(row);
+        const price = isVip ? film.priceVip : film.priceRegular;
+        total += price;
+        tags.push(`<span class="seat-tag ${isVip ? 'vip' : ''}">${id}${isVip ? ' VIP' : ''}</span>`);
+      });
+
+      const listEl = document.getElementById('seat-list');
+      listEl.innerHTML = tags.length > 0 ? tags.join('') : '<span style="color:var(--text-muted);font-size:0.8rem">Belum ada</span>';
+
+      document.getElementById('seat-total').textContent = Cinema.formatRp(total);
+      document.getElementById('next-btn').disabled = selectedSeats.size === 0;
+    }
+
+    function goNext() {
+      if (selectedSeats.size === 0) return;
+      const film = Cinema.state.film;
+      const seatArray = Array.from(selectedSeats).map(id => ({
+        id,
+        type: VIP_ROWS.includes(id[0]) ? 'vip' : 'regular'
+      }));
+      Cinema.setSeats(seatArray);
+      window.location.href = 'addons.html';
+    }
+
+    buildSeatMap();
+    updateSummary();
+  </script>
+</body>
+</html>
